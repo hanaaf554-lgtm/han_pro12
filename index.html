@@ -1,0 +1,2742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CubeSpark Kids — Gamified Speedcubing Academy</title>
+
+  <!-- Google Fonts: Fredoka (Playful Headings), Plus Jakarta Sans (Clean UI), JetBrains Mono (Timer & Notation) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RUBIK'S CUBE COLOR PALETTE
+       ========================================================================== */
+    :root {
+      --cube-red: #EF4444;
+      --cube-red-dark: #DC2626;
+      --cube-red-soft: #FEF2F2;
+
+      --cube-blue: #3B82F6;
+      --cube-blue-dark: #2563EB;
+      --cube-blue-soft: #EFF6FF;
+
+      --cube-yellow: #FACC15;
+      --cube-yellow-dark: #EAB308;
+      --cube-yellow-soft: #FEFCE8;
+
+      --cube-green: #10B981;
+      --cube-green-dark: #059669;
+      --cube-green-soft: #ECFDF5;
+
+      --cube-orange: #F97316;
+      --cube-orange-dark: #EA580C;
+      --cube-orange-soft: #FFF7ED;
+
+      --bg-canvas: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --text-main: #1E293B;
+      --text-muted: #64748B;
+      --border-light: #E2E8F0;
+
+      --font-heading: 'Fredoka', cursive, sans-serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.11);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE STYLES
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(at 10% 10%, rgba(59, 130, 246, 0.06) 0px, transparent 50%),
+        radial-gradient(at 90% 15%, rgba(250, 204, 21, 0.08) 0px, transparent 45%),
+        radial-gradient(at 80% 85%, rgba(16, 185, 129, 0.06) 0px, transparent 50%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, .brand-title {
+      font-family: var(--font-heading);
+      letter-spacing: -0.01em;
+    }
+
+    button {
+      font-family: var(--font-body);
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       3. APP SHELL & TOP NAVIGATION HEADER
+       ========================================================================== */
+    .app-header {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 0.75rem 1.5rem;
+    }
+
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Brand Logo with 3x3 Mini Cube Grid */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .cube-logo {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2.5px;
+      width: 38px;
+      height: 38px;
+      padding: 4px;
+      background: #1E293B;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(30, 41, 59, 0.2);
+      transition: transform 0.3s ease;
+    }
+
+    .brand:hover .cube-logo {
+      transform: rotate(-8deg) scale(1.05);
+    }
+
+    .cube-logo span {
+      border-radius: 2px;
+    }
+
+    .brand-text-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--text-main);
+    }
+
+    .brand-title em {
+      font-style: normal;
+      color: var(--cube-blue);
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      background: #F1F5F9;
+      padding: 5px;
+      border-radius: 16px;
+      gap: 6px;
+      border: 1px solid var(--border-light);
+    }
+
+    .nav-tab {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 1.1rem;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      background: transparent;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .nav-tab.active {
+      background: var(--bg-card);
+      color: var(--cube-blue-dark);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .nav-tab.active[data-tab="practice"] {
+      color: var(--cube-green-dark);
+    }
+
+    .nav-tab.active[data-tab="classroom"] {
+      color: var(--cube-orange-dark);
+    }
+
+    /* Student Profile Pill */
+    .student-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: #FFFFFF;
+      border: 2px solid var(--border-light);
+      padding: 0.35rem 0.85rem 0.35rem 0.45rem;
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .student-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cube-blue), var(--cube-green));
+      color: white;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+    }
+
+    .student-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .student-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .student-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .badge-xp {
+      color: var(--cube-blue-dark);
+      background: var(--cube-blue-soft);
+      padding: 1px 7px;
+      border-radius: 99px;
+    }
+
+    .badge-streak {
+      color: var(--cube-orange-dark);
+      background: var(--cube-orange-soft);
+      padding: 1px 7px;
+      border-radius: 99px;
+    }
+
+    /* ==========================================================================
+       4. MAIN VIEWPORT CONTAINER
+       ========================================================================== */
+    .main-container {
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.75rem 1.5rem 3rem;
+      flex: 1;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeSlideUp 0.28s ease-out;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .section-subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 2px solid var(--border-light);
+      box-shadow: var(--shadow-md);
+      padding: 1.5rem;
+    }
+
+    /* ==========================================================================
+       5. VIEW 1: GAMIFIED PROGRESS DASHBOARD
+       ========================================================================== */
+    /* Hero Stats Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.15rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 2px solid var(--border-light);
+      padding: 1.25rem 1.35rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 6px;
+      height: 100%;
+    }
+
+    .stat-card.red::before { background: var(--cube-red); }
+    .stat-card.blue::before { background: var(--cube-blue); }
+    .stat-card.green::before { background: var(--cube-green); }
+    .stat-card.orange::before { background: var(--cube-orange); }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stat-card.red .stat-icon { background: var(--cube-red-soft); color: var(--cube-red); }
+    .stat-card.blue .stat-icon { background: var(--cube-blue-soft); color: var(--cube-blue); }
+    .stat-card.green .stat-icon { background: var(--cube-green-soft); color: var(--cube-green); }
+    .stat-card.orange .stat-icon { background: var(--cube-orange-soft); color: var(--cube-orange); }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-family: var(--font-heading);
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .stat-value.mono {
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+
+    .stat-hint {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--cube-green-dark);
+      margin-top: 2px;
+    }
+
+    /* Dashboard Main Split: Chart + Roadmap */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.15rem;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .pill-tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      background: var(--cube-green-soft);
+      color: var(--cube-green-dark);
+    }
+
+    /* Custom SVG Chart Container */
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      background: #F8FAFC;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-light);
+      padding: 0.75rem;
+    }
+
+    #progress-chart-svg {
+      width: 100%;
+      height: 300px;
+      display: block;
+      overflow: visible;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: #1E293B;
+      color: #FFFFFF;
+      padding: 0.65rem 0.85rem;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translate(-50%, -115%);
+      transition: opacity 0.15s ease;
+      z-index: 20;
+      min-width: 175px;
+      max-width: 230px;
+    }
+
+    .chart-tooltip.visible {
+      opacity: 1;
+    }
+
+    .tooltip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      padding-bottom: 4px;
+    }
+
+    .tooltip-time {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      color: var(--cube-yellow);
+      font-size: 0.95rem;
+    }
+
+    .tooltip-date {
+      font-size: 0.72rem;
+      color: #94A3B8;
+    }
+
+    .tooltip-note {
+      font-size: 0.76rem;
+      color: #E2E8F0;
+      line-height: 1.35;
+    }
+
+    /* Learning Roadmap Timeline */
+    .roadmap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      position: relative;
+    }
+
+    .roadmap-item {
+      border: 2px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.1rem;
+      background: #FFFFFF;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .roadmap-item:hover {
+      border-color: var(--cube-blue);
+      background: #F8FAFC;
+    }
+
+    .roadmap-item.completed {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: linear-gradient(to right, rgba(16, 185, 129, 0.04), #FFFFFF);
+    }
+
+    .roadmap-item.current {
+      border-color: var(--cube-orange);
+      background: linear-gradient(to right, rgba(249, 115, 22, 0.06), #FFFFFF);
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.12);
+    }
+
+    .roadmap-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .roadmap-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .stage-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .completed .stage-badge {
+      background: var(--cube-green);
+      color: white;
+    }
+
+    .current .stage-badge {
+      background: var(--cube-orange);
+      color: white;
+    }
+
+    .locked .stage-badge {
+      background: #E2E8F0;
+      color: var(--text-muted);
+    }
+
+    .roadmap-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+
+    .roadmap-meta {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .status-chip {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .status-chip.done {
+      background: var(--cube-green-soft);
+      color: var(--cube-green-dark);
+    }
+
+    .status-chip.active {
+      background: var(--cube-orange-soft);
+      color: var(--cube-orange-dark);
+    }
+
+    .status-chip.upcoming {
+      background: #F1F5F9;
+      color: var(--text-muted);
+    }
+
+    .roadmap-details {
+      display: none;
+      margin-top: 0.85rem;
+      padding-top: 0.85rem;
+      border-top: 1px dashed var(--border-light);
+      font-size: 0.86rem;
+    }
+
+    .roadmap-item.expanded .roadmap-details {
+      display: block;
+    }
+
+    .coach-note-box {
+      background: #F8FAFC;
+      border-left: 4px solid var(--cube-blue);
+      padding: 0.65rem 0.85rem;
+      border-radius: 0 10px 10px 0;
+      margin-bottom: 0.65rem;
+      color: var(--text-main);
+    }
+
+    .focus-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.4rem;
+    }
+
+    .focus-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--cube-blue-soft);
+      color: var(--cube-blue-dark);
+      padding: 2px 9px;
+      border-radius: 8px;
+    }
+
+    .btn-complete-session {
+      margin-top: 0.75rem;
+      background: linear-gradient(135deg, var(--cube-orange), var(--cube-red));
+      color: white;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 0.55rem 1rem;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    }
+
+    .btn-complete-session:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       6. VIEW 2: WCA-STYLE PRACTICE TIMER
+       ========================================================================== */
+    .practice-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* Scramble Bar */
+    .scramble-card {
+      background: #1E293B;
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .scramble-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cube-yellow);
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .scramble-text {
+      font-family: var(--font-mono);
+      font-size: 1.22rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1.5;
+      color: #F8FAFC;
+    }
+
+    .btn-new-scramble {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      padding: 0.55rem 0.9rem;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .btn-new-scramble:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Touch / Spacebar Speed Timer Pad */
+    .timer-pad {
+      background: var(--bg-card);
+      border: 3px solid var(--border-light);
+      border-radius: 26px;
+      min-height: 330px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      cursor: pointer;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .timer-pad.state-holding {
+      border-color: var(--cube-red);
+      background: var(--cube-red-soft);
+    }
+
+    .timer-pad.state-ready {
+      border-color: var(--cube-green);
+      background: var(--cube-green-soft);
+      transform: scale(1.01);
+    }
+
+    .timer-pad.state-running {
+      border-color: var(--cube-blue);
+      background: #FFFFFF;
+    }
+
+    .timer-display {
+      font-family: var(--font-mono);
+      font-size: clamp(3.5rem, 8vw, 5.6rem);
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.85rem;
+    }
+
+    .timer-pad.state-holding .timer-display {
+      color: var(--cube-red);
+    }
+
+    .timer-pad.state-ready .timer-display {
+      color: var(--cube-green-dark);
+    }
+
+    .timer-pad.state-running .timer-display {
+      color: var(--cube-blue-dark);
+    }
+
+    .timer-instruction {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #F1F5F9;
+      padding: 0.45rem 1rem;
+      border-radius: 999px;
+    }
+
+    .timer-pad.state-ready .timer-instruction {
+      background: var(--cube-green);
+      color: white;
+    }
+
+    .timer-mini-stats {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1.5px solid var(--border-light);
+    }
+
+    .mini-stat {
+      text-align: center;
+    }
+
+    .mini-stat span {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .mini-stat strong {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      color: var(--text-main);
+    }
+
+    /* Session Solve Log */
+    .solve-log-list {
+      max-height: 430px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding-right: 4px;
+    }
+
+    .solve-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 0.9rem;
+      background: #F8FAFC;
+      border: 1.5px solid var(--border-light);
+      border-radius: 14px;
+    }
+
+    .solve-row.is-pb {
+      border-color: var(--cube-yellow-dark);
+      background: var(--cube-yellow-soft);
+    }
+
+    .solve-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      width: 28px;
+    }
+
+    .solve-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .solve-time-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .solve-time {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .pb-crown {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: var(--cube-yellow);
+      color: #713F12;
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    .penalty-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: var(--cube-red-soft);
+      color: var(--cube-red-dark);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    .solve-scramble-preview {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .solve-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .btn-solve-action {
+      padding: 0.35rem 0.55rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      color: var(--text-muted);
+    }
+
+    .btn-solve-action:hover {
+      border-color: var(--text-main);
+      color: var(--text-main);
+    }
+
+    .btn-solve-action.active-penalty {
+      background: var(--cube-orange);
+      color: white;
+      border-color: var(--cube-orange);
+    }
+
+    .btn-solve-action.delete:hover {
+      background: var(--cube-red-soft);
+      color: var(--cube-red);
+      border-color: var(--cube-red);
+    }
+
+    /* ==========================================================================
+       7. VIEW 3: LIVE CLASSROOM & ALGORITHM TRAINER
+       ========================================================================== */
+    .classroom-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* Video Call Feeds */
+    .video-stage {
+      background: #0F172A;
+      border-radius: 24px;
+      padding: 1.25rem;
+      color: white;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .live-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(239, 68, 68, 0.2);
+      color: #FCA5A5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cube-red);
+      animation: pulseDot 1.4s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
+    }
+
+    .feeds-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .video-tile {
+      background: linear-gradient(160deg, #1E293B, #0F172A);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      aspect-ratio: 4 / 3;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .video-tile.speaking {
+      border-color: var(--cube-green);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+
+    .video-tile.cam-off {
+      background: #1E293B;
+    }
+
+    .avatar-circle {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.5rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .tile-footer {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(6px);
+      padding: 0.35rem 0.65rem;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    /* Animated Audio Wave */
+    .audio-wave {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 14px;
+    }
+
+    .audio-wave span {
+      width: 3px;
+      background: var(--cube-green);
+      border-radius: 2px;
+      animation: waveBounce 0.9s infinite ease-in-out;
+    }
+
+    .audio-wave span:nth-child(1) { height: 6px; animation-delay: 0s; }
+    .audio-wave span:nth-child(2) { height: 13px; animation-delay: 0.2s; }
+    .audio-wave span:nth-child(3) { height: 8px; animation-delay: 0.4s; }
+    .audio-wave span:nth-child(4) { height: 12px; animation-delay: 0.15s; }
+
+    .audio-wave.muted span {
+      animation: none;
+      height: 3px;
+      background: var(--cube-red);
+    }
+
+    @keyframes waveBounce {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+
+    .call-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .btn-call-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.6rem 1.05rem;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      background: rgba(255, 255, 255, 0.12);
+      color: white;
+    }
+
+    .btn-call-ctrl:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-call-ctrl.off {
+      background: var(--cube-red);
+      color: white;
+    }
+
+    .coach-tip-banner {
+      margin-top: 1rem;
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      font-size: 0.84rem;
+      color: #DBEAFE;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+    }
+
+    /* Interactive Algorithm Flashcard Trainer */
+    .algo-selector {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .algo-tab-btn {
+      padding: 0.5rem 0.9rem;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      background: #F1F5F9;
+      color: var(--text-muted);
+      border: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .algo-tab-btn.active {
+      background: var(--cube-blue-soft);
+      color: var(--cube-blue-dark);
+      border-color: var(--cube-blue);
+    }
+
+    .algo-tab-btn.mastered-tab::after {
+      content: "✓";
+      background: var(--cube-green);
+      color: white;
+      font-size: 0.68rem;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flashcard-box {
+      background: #F8FAFC;
+      border: 2px solid var(--border-light);
+      border-radius: 18px;
+      padding: 1.35rem;
+    }
+
+    .algo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+      gap: 0.5rem;
+    }
+
+    .algo-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .algo-purpose {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 1.15rem;
+    }
+
+    /* Color-Coded Move Badges */
+    .moves-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1.35rem;
+      min-height: 58px;
+      align-items: center;
+    }
+
+    .move-badge {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 800;
+      min-width: 46px;
+      height: 46px;
+      padding: 0 0.65rem;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+      border: 2.5px solid var(--border-light);
+      color: var(--text-main);
+      box-shadow: 0 3px 0 var(--border-light);
+      transition: all 0.18s ease;
+    }
+
+    /* Face-based Color Coding */
+    .move-badge.face-R { border-color: var(--cube-red); color: var(--cube-red-dark); background: var(--cube-red-soft); }
+    .move-badge.face-U { border-color: var(--cube-yellow-dark); color: #854D0E; background: var(--cube-yellow-soft); }
+    .move-badge.face-L { border-color: var(--cube-orange); color: var(--cube-orange-dark); background: var(--cube-orange-soft); }
+    .move-badge.face-F { border-color: var(--cube-green); color: var(--cube-green-dark); background: var(--cube-green-soft); }
+    .move-badge.face-B { border-color: var(--cube-blue); color: var(--cube-blue-dark); background: var(--cube-blue-soft); }
+    .move-badge.face-D { border-color: #64748B; color: #334155; background: #F1F5F9; }
+
+    .move-badge.current-step {
+      transform: translateY(-6px) scale(1.12);
+      box-shadow: 0 8px 16px rgba(30, 41, 59, 0.22);
+      outline: 3px solid #1E293B;
+      z-index: 2;
+    }
+
+    .move-badge.done-step {
+      opacity: 0.45;
+      transform: scale(0.95);
+    }
+
+    .move-cue {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--cube-blue-dark);
+      background: var(--cube-blue-soft);
+      padding: 0.55rem 0.85rem;
+      border-radius: 10px;
+      margin-bottom: 1.15rem;
+    }
+
+    .flashcard-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .step-controls {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn-next-move {
+      background: #1E293B;
+      color: white;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 0.6rem 1.05rem;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn-next-move:hover {
+      background: #334155;
+    }
+
+    .btn-reset-steps {
+      background: #FFFFFF;
+      border: 2px solid var(--border-light);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 12px;
+    }
+
+    .btn-mastered {
+      background: linear-gradient(135deg, var(--cube-green), var(--cube-green-dark));
+      color: white;
+      font-weight: 800;
+      font-size: 0.86rem;
+      padding: 0.6rem 1.1rem;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-mastered.is-mastered {
+      background: #E2E8F0;
+      color: var(--cube-green-dark);
+      box-shadow: none;
+    }
+
+    /* ==========================================================================
+       8. FOOTER & TOAST NOTIFICATIONS
+       ========================================================================== */
+    .app-footer {
+      border-top: 2px solid var(--border-light);
+      background: #FFFFFF;
+      padding: 1.15rem 1.5rem;
+      margin-top: auto;
+    }
+
+    .footer-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .btn-reset-demo {
+      background: #F1F5F9;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .btn-reset-demo:hover {
+      background: var(--cube-red-soft);
+      color: var(--cube-red-dark);
+      border-color: var(--cube-red);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1E293B;
+      color: #FFFFFF;
+      padding: 0.85rem 1.2rem;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      z-index: 999;
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       9. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 980px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .dashboard-grid,
+      .practice-layout,
+      .classroom-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header-inner {
+        justify-content: center;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .feeds-grid {
+        grid-template-columns: 1fr;
+      }
+      .scramble-text {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       APP SHELL: TOP HEADER
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <!-- Brand Logo -->
+      <a href="#" class="brand" onclick="switchTab('dashboard'); return false;">
+        <div class="cube-logo" aria-hidden="true">
+          <span style="background: var(--cube-red)"></span>
+          <span style="background: var(--cube-yellow)"></span>
+          <span style="background: var(--cube-blue)"></span>
+          <span style="background: var(--cube-green)"></span>
+          <span style="background: #FFFFFF"></span>
+          <span style="background: var(--cube-orange)"></span>
+          <span style="background: var(--cube-blue)"></span>
+          <span style="background: var(--cube-red)"></span>
+          <span style="background: var(--cube-green)"></span>
+        </div>
+        <div class="brand-text-wrap">
+          <span class="brand-title">Cube<em>Spark</em></span>
+          <span class="brand-sub">Kids Speedcubing Lab</span>
+        </div>
+      </a>
+
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
+          <i data-lucide="trophy" width="18" height="18"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-tab" data-tab="practice" onclick="switchTab('practice')">
+          <i data-lucide="timer" width="18" height="18"></i>
+          <span>Practice Timer</span>
+        </button>
+        <button class="nav-tab" data-tab="classroom" onclick="switchTab('classroom')">
+          <i data-lucide="video" width="18" height="18"></i>
+          <span>Live Classroom</span>
+        </button>
+      </nav>
+
+      <!-- Student Profile Pill -->
+      <div class="student-pill">
+        <div class="student-avatar">LK</div>
+        <div class="student-meta">
+          <span class="student-name">Leo K. (Age 10)</span>
+          <div class="student-badges">
+            <span class="badge-xp" id="header-xp">1,250 XP</span>
+            <span class="badge-streak" id="header-streak">🔥 6-Day Streak</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN VIEWPORT
+       ======================================================================== -->
+  <main class="main-container">
+
+    <!-- ======================================================================
+         VIEW 1: GAMIFIED PROGRESS DASHBOARD
+         ====================================================================== -->
+    <section id="view-dashboard" class="view-section active">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Welcome back, Leo! 🚀</h1>
+          <p class="section-subtitle">You're <strong>1.42s</strong> away from unlocking the Sub-20 Speedster Badge.</p>
+        </div>
+        <button class="btn-complete-session" onclick="switchTab('practice')">
+          <i data-lucide="zap" width="16" height="16"></i>
+          <span>Jump into Speed Timer</span>
+        </button>
+      </div>
+
+      <!-- Hero Stats Row (4 Cards) -->
+      <div class="stats-grid">
+        <div class="stat-card red">
+          <div class="stat-icon">
+            <i data-lucide="flame" width="24" height="24"></i>
+          </div>
+          <div>
+            <div class="stat-label">Personal Best (PB)</div>
+            <div class="stat-value mono" id="stat-pb">21.42s</div>
+            <div class="stat-hint" id="stat-pb-hint">All-time fastest solve</div>
+          </div>
+        </div>
+
+        <div class="stat-card blue">
+          <div class="stat-icon">
+            <i data-lucide="gauge" width="24" height="24"></i>
+          </div>
+          <div>
+            <div class="stat-label">Current Ao5</div>
+            <div class="stat-value mono" id="stat-ao5">24.18s</div>
+            <div class="stat-hint">Best &amp; worst dropped</div>
+          </div>
+        </div>
+
+        <div class="stat-card green">
+          <div class="stat-icon">
+            <i data-lucide="check-circle-2" width="24" height="24"></i>
+          </div>
+          <div>
+            <div class="stat-label">Sessions Completed</div>
+            <div class="stat-value" id="stat-sessions">4 / 6 Modules</div>
+            <div class="stat-hint" id="stat-live-classes">8 live coaching classes</div>
+          </div>
+        </div>
+
+        <div class="stat-card orange">
+          <div class="stat-icon">
+            <i data-lucide="award" width="24" height="24"></i>
+          </div>
+          <div>
+            <div class="stat-label">Current Rank / Stage</div>
+            <div class="stat-value" id="stat-rank" style="font-size: 1.25rem;">Stage 5: OLL Explorer</div>
+            <div class="stat-hint">Top 12% in Junior League</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Split: Solve Time Chart + Learning Roadmap -->
+      <div class="dashboard-grid">
+        <!-- Left: Solve Time Improvement Chart -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <i data-lucide="trending-down" width="22" height="22" style="color: var(--cube-blue);"></i>
+              <span>Speed Journey (145s &rarr; Sub-25s)</span>
+            </h2>
+            <span class="pill-tag" id="chart-improvement-badge">-84% Faster</span>
+          </div>
+
+          <div class="chart-wrapper" id="chart-container">
+            <svg id="progress-chart-svg" viewBox="0 0 640 300" preserveAspectRatio="none"></svg>
+            <div class="chart-tooltip" id="chart-tooltip">
+              <div class="tooltip-top">
+                <span class="tooltip-time" id="tt-time">23.80s</span>
+                <span class="tooltip-date" id="tt-date">Nov 26</span>
+              </div>
+              <div class="tooltip-note" id="tt-note">Coach Maya: Smooth lookahead!</div>
+            </div>
+          </div>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.75rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="info" width="14" height="14"></i>
+            <span>Hover or tap any point on the curve to read Coach Maya's session notes. Practice solves update live!</span>
+          </p>
+        </div>
+
+        <!-- Right: Session-by-Session Learning Roadmap -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <i data-lucide="map" width="22" height="22" style="color: var(--cube-orange);"></i>
+              <span>6-Stage Speedcubing Roadmap</span>
+            </h2>
+          </div>
+
+          <div class="roadmap-list" id="roadmap-container">
+            <!-- Dynamically populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 2: WCA-STYLE PRACTICE TIMER
+         ====================================================================== -->
+    <section id="view-practice" class="view-section">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">WCA Speed Timer ⏱️</h1>
+          <p class="section-subtitle">Hold <strong>Spacebar</strong> (or press &amp; hold the pad) until digits turn green, then release to start!</p>
+        </div>
+      </div>
+
+      <!-- 20-Move WCA Scramble Generator -->
+      <div class="scramble-card">
+        <div>
+          <div class="scramble-label">
+            <i data-lucide="shuffle" width="14" height="14"></i>
+            <span>Official 20-Move 3x3 WCA Scramble</span>
+          </div>
+          <div class="scramble-text" id="scramble-display">R U2 F' D L2 B' U R2 D' F2 L U' B2 R' D2 F U2 L' B D'</div>
+        </div>
+        <button class="btn-new-scramble" onclick="generateNewScramble()">
+          <i data-lucide="refresh-cw" width="15" height="15"></i>
+          <span>New Scramble</span>
+        </button>
+      </div>
+
+      <div class="practice-layout">
+        <!-- Timer Touch & Keyboard Pad -->
+        <div class="timer-pad" id="timer-pad" role="button" tabindex="0" aria-label="Speedcube Timer Pad">
+          <div class="timer-display" id="timer-display">00.00s</div>
+          <div class="timer-instruction" id="timer-instruction">
+            <i data-lucide="hand" width="16" height="16"></i>
+            <span>Hold Spacebar or Press &amp; Hold Here</span>
+          </div>
+
+          <div class="timer-mini-stats">
+            <div class="mini-stat">
+              <span>Session PB</span>
+              <strong id="timer-pb">21.42s</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Current Ao5</span>
+              <strong id="timer-ao5">24.18s</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Solves Logged</span>
+              <strong id="timer-count">6</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Session Solve Log -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <i data-lucide="list-ordered" width="20" height="20" style="color: var(--cube-green);"></i>
+              <span>Session Solve Log</span>
+            </h2>
+            <span class="pill-tag">+2 / Delete Supported</span>
+          </div>
+
+          <div class="solve-log-list" id="solve-log-container">
+            <!-- Dynamically populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 3: LIVE CLASSROOM & ALGORITHM TRAINER
+         ====================================================================== -->
+    <section id="view-classroom" class="view-section">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Live 1-on-1 Coaching Studio 🎥</h1>
+          <p class="section-subtitle">Session #9 with <strong>Coach Maya</strong> &bull; Focus: 2-Look OLL Fingertricks</p>
+        </div>
+      </div>
+
+      <div class="classroom-layout">
+        <!-- Split-Screen Simulated Video Call -->
+        <div class="video-stage">
+          <div class="live-banner">
+            <span class="live-pill">
+              <span class="live-dot"></span>
+              <span>LIVE SESSION &bull; 24:18</span>
+            </span>
+            <span style="font-size: 0.78rem; color: #94A3B8; font-weight: 700;">HD 60fps Cube Cam</span>
+          </div>
+
+          <div class="feeds-grid">
+            <!-- Coach Feed -->
+            <div class="video-tile speaking" id="coach-tile">
+              <div class="avatar-circle" style="background: linear-gradient(135deg, var(--cube-orange), var(--cube-red));">
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5Z"/>
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                </svg>
+              </div>
+              <span style="font-size: 0.75rem; color: #94A3B8; font-weight: 600;">Demonstrating Sune Grip</span>
+              <div class="tile-footer">
+                <span>Coach Maya (WCA Sub-9)</span>
+                <div class="audio-wave" aria-label="Coach speaking">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Student Feed -->
+            <div class="video-tile" id="student-tile">
+              <div id="student-avatar-wrap" style="display:flex; flex-direction:column; align-items:center;">
+                <div class="avatar-circle" style="background: linear-gradient(135deg, var(--cube-blue), var(--cube-green));">
+                  <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="5"/>
+                    <path d="M20 21a8 8 0 0 0-16 0"/>
+                  </svg>
+                </div>
+                <span style="font-size: 0.75rem; color: #94A3B8; font-weight: 600;">Cube Cam Ready</span>
+              </div>
+              <div class="tile-footer">
+                <span>Leo K. (You)</span>
+                <div class="audio-wave" id="student-wave">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mic & Camera Controls -->
+          <div class="call-controls">
+            <button class="btn-call-ctrl" id="btn-toggle-mic" onclick="toggleMic()">
+              <i data-lucide="mic" width="16" height="16"></i>
+              <span>Mic On</span>
+            </button>
+            <button class="btn-call-ctrl" id="btn-toggle-cam" onclick="toggleCam()">
+              <i data-lucide="video" width="16" height="16"></i>
+              <span>Cube Cam On</span>
+            </button>
+          </div>
+
+          <div class="coach-tip-banner">
+            <i data-lucide="sparkles" width="20" height="20" style="color: var(--cube-yellow); flex-shrink: 0; margin-top: 2px;"></i>
+            <div>
+              <strong>Coach Maya's Live Cue:</strong> "Keep your right thumb on the front-bottom edge before starting <em>Sune</em> so you never have to regrip during the U2!"
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Algorithm Flashcard Trainer -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <i data-lucide="layers" width="22" height="22" style="color: var(--cube-blue);"></i>
+              <span>Algorithm Flashcards</span>
+            </h2>
+            <span class="pill-tag" id="mastered-count-badge">1 / 4 Mastered</span>
+          </div>
+
+          <!-- Algorithm Selector Pills -->
+          <div class="algo-selector" id="algo-selector">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Active Flashcard -->
+          <div class="flashcard-box">
+            <div class="algo-header">
+              <div>
+                <h3 class="algo-name" id="algo-title">Sexy Move (Trigger)</h3>
+                <span style="font-size: 0.76rem; font-weight: 700; color: var(--cube-orange-dark);" id="algo-category">Essential Fingertrick Trigger</span>
+              </div>
+              <span class="pill-tag" id="algo-step-indicator">Ready</span>
+            </div>
+
+            <p class="algo-purpose" id="algo-desc">
+              The single most important 4-move building block in speedcubing. Practice doing it in under 0.4 seconds!
+            </p>
+
+            <!-- Color-Coded Move Badges -->
+            <div class="moves-grid" id="algo-moves-container">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="move-cue" id="algo-move-cue">
+              Tap "Next Move" to step through each turn with fingertrick tips!
+            </div>
+
+            <div class="flashcard-actions">
+              <div class="step-controls">
+                <button class="btn-next-move" onclick="stepAlgorithmMove()">
+                  <i data-lucide="play" width="15" height="15"></i>
+                  <span>Next Move</span>
+                </button>
+                <button class="btn-reset-steps" onclick="resetAlgorithmStep()">
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              <button class="btn-mastered" id="btn-master-algo" onclick="toggleMasterAlgorithm()">
+                <i data-lucide="star" width="16" height="16"></i>
+                <span>Mastered (+50 XP)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       APP FOOTER
+       ======================================================================== -->
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span><strong>CubeSpark Academy</strong> &bull; Interactive WCA Training &amp; Live Coaching Platform for Kids (Ages 7–14)</span>
+      <button class="btn-reset-demo" onclick="resetDemoData()">
+        <i data-lucide="rotate-ccw" width="14" height="14"></i>
+        <span>Reset Demo Data</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <i data-lucide="sparkles" width="18" height="18" style="color: var(--cube-yellow);"></i>
+    <span id="toast-msg">XP Earned!</span>
+  </div>
+
+  <!-- ========================================================================
+       VANILLA JAVASCRIPT ARCHITECTURE
+       ======================================================================== -->
+  <script>
+    /* ========================================================================
+       MODULE 1: PRE-LOADED REALISTIC DEMO DATA & STATE MANAGEMENT
+       ======================================================================== */
+    const STORAGE_KEY = 'cubespark_student_state_v1';
+
+    const DEFAULT_STATE = {
+      student: {
+        name: 'Leo K.',
+        age: 10,
+        xp: 1250,
+        streak: 6,
+        liveClassesCount: 8
+      },
+      // 8 realistic historical sessions showing improvement from ~145s to sub-25s
+      sessionsHistory: [
+        { session: 1, date: 'Oct 08', time: 145.40, note: 'First solve! Learned White Cross & basic notation.' },
+        { session: 2, date: 'Oct 15', time: 112.15, note: 'First Layer corners smooth; paused looking for edges.' },
+        { session: 3, date: 'Oct 22', time: 84.60, note: 'Unlocked Middle Layer F2L intuition! Big drop.' },
+        { session: 4, date: 'Oct 29', time: 61.90, note: 'First sub-1 minute solve during live drills!' },
+        { session: 5, date: 'Nov 05', time: 45.30, note: 'Yellow Cross + Sune recognition much faster.' },
+        { session: 6, date: 'Nov 12', time: 34.85, note: 'Started fingertricks (U2 double flick) — zero regrips!' },
+        { session: 7, date: 'Nov 19', time: 27.50, note: 'Added T-Perm & U-Perm for last layer finish.' },
+        { session: 8, date: 'Nov 26', time: 23.10, note: 'Sub-25 barrier smashed! Consistent lookahead.' }
+      ],
+      // 6 Core Speedcubing Curriculum Modules
+      roadmap: [
+        {
+          id: 1,
+          title: '1. White Cross',
+          subtitle: 'Bottom-layer cross & daisy transition',
+          status: 'completed',
+          date: 'Completed Oct 12',
+          coachNote: 'Leo mastered solving the White Cross on the bottom in under 6 moves without flipping the cube!',
+          focusAreas: ['Bottom Cross', 'Color Alignment', '8-Move Limit']
+        },
+        {
+          id: 2,
+          title: '2. First Layer Corners',
+          subtitle: 'Right & Left Sexy Move insertions',
+          status: 'completed',
+          date: 'Completed Oct 19',
+          coachNote: 'Zero cube rotations during corner inserts. Great rhythm with R U R\' U\'!',
+          focusAreas: ['Corner Pairing', 'Trigger Speed', 'No Cube Flips']
+        },
+        {
+          id: 3,
+          title: '3. Middle Layer F2L',
+          subtitle: 'First Two Layers edge-corner pairing',
+          status: 'completed',
+          date: 'Completed Nov 02',
+          coachNote: 'Huge breakthrough connecting corners and edges together instead of layer-by-layer.',
+          focusAreas: ['Keyhole Trick', 'Back-Slot Inserts', 'Lookahead']
+        },
+        {
+          id: 4,
+          title: '4. Yellow Cross',
+          subtitle: 'Dot, L-Shape, and Line OLL patterns',
+          status: 'completed',
+          date: 'Completed Nov 14',
+          coachNote: 'Instant pattern recognition from any angle using F (R U R\' U\') F\'.',
+          focusAreas: ['Pattern Spotting', 'F-Move Fingertrick', 'AUF Alignment']
+        },
+        {
+          id: 5,
+          title: '5. OLL Algorithms',
+          subtitle: '2-Look Orient Last Layer (Sune & Anti-Sune)',
+          status: 'current',
+          date: 'In Progress • Target: Sub-22s',
+          coachNote: 'Currently drilling Sune & Headlights OLL. Focus on smooth U2 double-flicks with your left hand!',
+          focusAreas: ['Sune / Anti-Sune', 'Headlights Case', 'Zero Regrips']
+        },
+        {
+          id: 6,
+          title: '6. PLL Speed Finish',
+          subtitle: 'Permute Last Layer (T-Perm & U-Perm)',
+          status: 'locked',
+          date: 'Up Next • Final Boss Stage',
+          coachNote: 'Unlocks once OLL Explorer is completed. You will learn T-Perm & U-Perm to finish solves in a flash!',
+          focusAreas: ['T-Perm Speed', 'U-Perm Cycles', 'Sub-20 Mastery']
+        }
+      ],
+      // Pre-populated Practice Timer Solves
+      solves: [
+        { id: 106, time: 23.10, plusTwo: false, scramble: "R U2 F' D L2 B' U R2 D' F2 L U' B2 R' D2 F U2 L' B D'" },
+        { id: 105, time: 24.85, plusTwo: false, scramble: "F2 L' D2 R B2 U' F2 D L2 U' R2 B U' L F' D2 R' B' U2 F" },
+        { id: 104, time: 21.42, plusTwo: false, scramble: "U' B2 D R2 F2 U' L2 D' B2 L' U R' B' F2 D' L2 U' F' R' U" },
+        { id: 103, time: 26.30, plusTwo: true,  scramble: "L2 D' F2 U B2 R2 D' R2 U' F' L' B' D2 R U' F' L' B2 U2 R" },
+        { id: 102, time: 24.59, plusTwo: false, scramble: "D2 R2 B2 L2 U' F2 D' R2 U' B R' D2 L' U' B2 F' L D' R' F2" },
+        { id: 101, time: 25.90, plusTwo: false, scramble: "B2 U' R2 D L2 F2 D' B2 U' R' F' U2 B' D' L' U2 R' B' D2 F'" }
+      ],
+      masteredAlgos: ['sexy-move']
+    };
+
+    // Algorithm Flashcard Database
+    const ALGORITHMS = [
+      {
+        id: 'sexy-move',
+        name: 'Sexy Move (Trigger)',
+        category: 'Core Fingertrick Building Block',
+        desc: 'The most famous 4-move trigger in speedcubing. Used inside F2L, OLL, and PLL algorithms.',
+        moves: ['R', 'U', "R'", "U'"],
+        cues: [
+          'R: Push right side up with right wrist.',
+          'U: Flick top layer with right index finger.',
+          "R': Bring right side down smoothly.",
+          "U': Flick top layer back with left index finger!"
+        ]
+      },
+      {
+        id: 'sune',
+        name: 'Sune (OLL #27)',
+        category: '2-Look OLL • Corner Orientation',
+        desc: 'Solves the Yellow fish pattern when one yellow corner faces up and the front-right sticker faces you.',
+        moves: ['R', 'U', "R'", 'U', 'R', 'U2', "R'"],
+        cues: [
+          'R: Lift right column up.',
+          'U: Right index flick.',
+          "R': Drop right column.",
+          'U: Push top layer again.',
+          'R: Lift right column back up.',
+          'U2: Double-flick top layer (index + middle finger)!',
+          "R': Slot the pair home to finish!"
+        ]
+      },
+      {
+        id: 't-perm',
+        name: 'T-Perm (PLL)',
+        category: '2-Look PLL • Adjacent Corner Swap',
+        desc: 'Swaps two adjacent corners on the right and two edges across. Super fast once muscle memory clicks!',
+        moves: ['R', 'U', "R'", "U'", "R'", 'F', 'R2', "U'", "R'", "U'", 'R', 'U', "R'", "F'"],
+        cues: [
+          'R: Start with thumb on bottom.',
+          'U: Right index push.',
+          "R': Bring right layer down.",
+          "U': Left index pull.",
+          "R': Continue down into F setup.",
+          'F: Press front clockwise with right index.',
+          'R2: Double turn right layer.',
+          "U': Left index flick.",
+          "R': Right layer down.",
+          "U': Left index flick.",
+          'R: Right layer up.',
+          'U: Right index flick.',
+          "R': Right layer down.",
+          "F': Lift front counter-clockwise with right thumb!"
+        ]
+      },
+      {
+        id: 'u-perm',
+        name: 'Ua-Perm (PLL)',
+        category: '2-Look PLL • 3-Edge Cycle',
+        desc: 'Cycles three top edges counter-clockwise when all 4 corners are already solved.',
+        moves: ['R', "U'", 'R', 'U', 'R', 'U', 'R', "U'", "R'", "U'", 'R2'],
+        cues: [
+          'R: Right side up.',
+          "U': Left index pull.",
+          'R: Right side up.',
+          'U: Right index push.',
+          'R: Right side up.',
+          'U: Right index push.',
+          'R: Right side up.',
+          "U': Left index pull.",
+          "R': Right side down.",
+          "U': Left index pull.",
+          'R2: Double turn right side to solve!'
+        ]
+      }
+    ];
+
+    let appState = loadState();
+    let expandedRoadmapId = 5; // Default open current stage
+    let activeAlgoIndex = 0;
+    let currentMoveStep = -1;
+    let micEnabled = true;
+    let camEnabled = true;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.warn('LocalStorage unavailable, using default state.', e);
+      }
+      const fresh = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState(fresh);
+      return fresh;
+    }
+
+    function saveState(stateToSave = appState) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+      } catch (e) {
+        console.warn('Failed to save state:', e);
+      }
+    }
+
+    function resetDemoData() {
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      expandedRoadmapId = 5;
+      activeAlgoIndex = 0;
+      currentMoveStep = -1;
+      resetTimerUI();
+      generateNewScramble();
+      renderAll();
+      showToast('Demo data restored to original defaults!');
+    }
+
+    /* ========================================================================
+       MODULE 2: ROUTER / TAB NAVIGATION & NOTIFICATIONS
+       ======================================================================== */
+    function switchTab(tabName) {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.toggle('active', sec.id === `view-${tabName}`);
+      });
+
+      if (tabName === 'dashboard') {
+        renderDashboard();
+      } else if (tabName === 'practice') {
+        renderSolveLog();
+      } else if (tabName === 'classroom') {
+        renderClassroom();
+      }
+    }
+
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2800);
+    }
+
+    function formatSeconds(sec) {
+      if (sec === null || sec === undefined || isNaN(sec)) return '--.--s';
+      return `${sec.toFixed(2)}s`;
+    }
+
+    function getEffectiveSolveTime(solve) {
+      return solve.time + (solve.plusTwo ? 2.0 : 0);
+    }
+
+    function computeStats() {
+      const effectiveTimes = appState.solves.map(getEffectiveSolveTime);
+      const historyTimes = appState.sessionsHistory.map(s => s.time);
+      const allTimes = [...effectiveTimes, ...historyTimes];
+
+      const pb = allTimes.length ? Math.min(...allTimes) : null;
+
+      // WCA Ao5: take 5 most recent solves, drop fastest and slowest, average middle 3
+      let ao5 = null;
+      if (effectiveTimes.length >= 5) {
+        const lastFive = effectiveTimes.slice(0, 5).sort((a, b) => a - b);
+        const middleThree = lastFive.slice(1, 4);
+        ao5 = middleThree.reduce((sum, val) => sum + val, 0) / 3;
+      } else if (effectiveTimes.length > 0) {
+        ao5 = effectiveTimes.reduce((sum, val) => sum + val, 0) / effectiveTimes.length;
+      }
+
+      const completedModules = appState.roadmap.filter(m => m.status === 'completed').length;
+      const currentModule = appState.roadmap.find(m => m.status === 'current') || appState.roadmap[appState.roadmap.length - 1];
+
+      return {
+        pb,
+        ao5,
+        completedModules,
+        totalModules: appState.roadmap.length,
+        currentStageTitle: currentModule
+          ? `Stage ${currentModule.id}: ${currentModule.title.replace(/^\d+\.\s*/, '')}`
+          : 'Grandmaster Cuber'
+      };
+    }
+
+    /* ========================================================================
+       MODULE 3: DASHBOARD RENDERER & CUSTOM SVG CHART
+       ======================================================================== */
+    function renderHeaderStats() {
+      document.getElementById('header-xp').textContent = `${appState.student.xp.toLocaleString()} XP`;
+      document.getElementById('header-streak').textContent = `🔥 ${appState.student.streak}-Day Streak`;
+    }
+
+    function renderDashboard() {
+      renderHeaderStats();
+      const stats = computeStats();
+
+      document.getElementById('stat-pb').textContent = formatSeconds(stats.pb);
+      document.getElementById('stat-ao5').textContent = formatSeconds(stats.ao5);
+      document.getElementById('stat-sessions').textContent = `${stats.completedModules} / ${stats.totalModules} Modules`;
+      document.getElementById('stat-live-classes').textContent = `${appState.student.liveClassesCount} live coaching classes`;
+      document.getElementById('stat-rank').textContent = stats.currentStageTitle;
+
+      renderChart();
+      renderRoadmap();
+    }
+
+    function renderChart() {
+      const svg = document.getElementById('progress-chart-svg');
+      const data = appState.sessionsHistory;
+      if (!data.length) return;
+
+      const width = 640;
+      const height = 300;
+      const padLeft = 52;
+      const padRight = 26;
+      const padTop = 26;
+      const padBottom = 42;
+
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const times = data.map(d => d.time);
+      const maxTime = Math.ceil(Math.max(...times, 150) / 10) * 10;
+      const minTime = 0;
+
+      // Improvement percentage badge
+      const firstTime = data[0].time;
+      const latestTime = data[data.length - 1].time;
+      const pctDrop = Math.round(((firstTime - latestTime) / firstTime) * 100);
+      document.getElementById('chart-improvement-badge').textContent = `${pctDrop}% Faster`;
+
+      const getX = (idx) => {
+        if (data.length === 1) return padLeft + plotW / 2;
+        return padLeft + (idx / (data.length - 1)) * plotW;
+      };
+
+      const getY = (val) => {
+        const ratio = (val - minTime) / (maxTime - minTime);
+        return padTop + plotH - ratio * plotH;
+      };
+
+      // Build grid lines & Y-axis labels
+      let gridHTML = '';
+      const ySteps = [0, 30, 60, 90, 120, 150];
+      ySteps.forEach(val => {
+        if (val > maxTime) return;
+        const y = getY(val);
+        gridHTML += `
+          <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}"
+                stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="${val === 0 ? '0' : '4 4'}" />
+          <text x="${padLeft - 10}" y="${y + 4}" text-anchor="end"
+                fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">
+            ${val}s
+          </text>
+        `;
+      });
+
+      // Sub-25s Target Zone Band
+      const y25 = getY(25);
+      const y0 = getY(0);
+      gridHTML += `
+        <rect x="${padLeft}" y="${y25}" width="${plotW}" height="${y0 - y25}"
+              fill="#10B981" fill-opacity="0.09" />
+        <text x="${width - padRight - 6}" y="${y25 - 6}" text-anchor="end"
+              fill="#059669" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="800">
+          SUB-25s SPEED ZONE
+        </text>
+      `;
+
+      // Line & Area Path
+      const coords = data.map((d, i) => ({ x: getX(i), y: getY(d.time), data: d, index: i }));
+      const linePoints = coords.map(c => `${c.x},${c.y}`).join(' ');
+      const areaPath = `M ${coords[0].x},${y0} ` +
+        coords.map(c => `L ${c.x},${c.y}`).join(' ') +
+        ` L ${coords[coords.length - 1].x},${y0} Z`;
+
+      // X-Axis Labels & Data Dots
+      let pointsHTML = '';
+      coords.forEach((c, idx) => {
+        const isLast = idx === coords.length - 1;
+        const dotColor = c.data.time <= 25 ? '#10B981' : (isLast ? '#F97316' : '#3B82F6');
+
+        pointsHTML += `
+          <text x="${c.x}" y="${height - 14}" text-anchor="middle"
+                fill="#64748B" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="700">
+            S${c.data.session}
+          </text>
+          <circle cx="${c.x}" cy="${c.y}" r="${isLast ? 7.5 : 6}"
+                  fill="${dotColor}" stroke="#FFFFFF" stroke-width="2.5"
+                  style="cursor: pointer; transition: r 0.15s ease;"
+                  data-idx="${idx}" class="chart-dot" />
+          <circle cx="${c.x}" cy="${c.y}" r="16" fill="transparent"
+                  style="cursor: pointer;"
+                  data-idx="${idx}" class="chart-hit-target" />
+        `;
+      });
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="speedAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#10B981" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        ${gridHTML}
+        <path d="${areaPath}" fill="url(#speedAreaGrad)" />
+        <polyline fill="none" stroke="#3B82F6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="${linePoints}" />
+        ${pointsHTML}
+      `;
+
+      // Attach interactive tooltip listeners
+      const tooltip = document.getElementById('chart-tooltip');
+      const container = document.getElementById('chart-container');
+
+      svg.querySelectorAll('.chart-hit-target').forEach(target => {
+        const showPointTooltip = (e) => {
+          const idx = Number(target.dataset.idx);
+          const item = data[idx];
+          document.getElementById('tt-time').textContent = formatSeconds(item.time);
+          document.getElementById('tt-date').textContent = `Session #${item.session} • ${item.date}`;
+          document.getElementById('tt-note').textContent = item.note;
+
+          const rect = container.getBoundingClientRect();
+          const cx = (getX(idx) / width) * rect.width;
+          const cy = (getY(item.time) / height) * rect.height;
+
+          tooltip.style.left = `${Math.min(Math.max(cx, 100), rect.width - 100)}px`;
+          tooltip.style.top = `${Math.max(cy, 55)}px`;
+          tooltip.classList.add('visible');
+        };
+
+        target.addEventListener('mouseenter', showPointTooltip);
+        target.addEventListener('click', showPointTooltip);
+        target.addEventListener('mouseleave', () => {
+          tooltip.classList.remove('visible');
+        });
+      });
+    }
+
+    function renderRoadmap() {
+      const container = document.getElementById('roadmap-container');
+      container.innerHTML = appState.roadmap.map(mod => {
+        const isExpanded = expandedRoadmapId === mod.id;
+        const statusChip = mod.status === 'completed'
+          ? '<span class="status-chip done">Completed ✓</span>'
+          : mod.status === 'current'
+            ? '<span class="status-chip active">Active Stage</span>'
+            : '<span class="status-chip upcoming">Locked</span>';
+
+        const focusHTML = mod.focusAreas.map(tag => `<span class="focus-tag">${tag}</span>`).join('');
+
+        const actionBtn = mod.status === 'current'
+          ? `<button class="btn-complete-session" onclick="completeNextSession(event, ${mod.id})">
+               <i data-lucide="check-circle" width="15" height="15"></i>
+               <span>Complete Next Session (+150 XP)</span>
+             </button>`
+          : '';
+
+        return `
+          <div class="roadmap-item ${mod.status} ${isExpanded ? 'expanded' : ''}" onclick="toggleRoadmapItem(${mod.id})">
+            <div class="roadmap-top">
+              <div class="roadmap-left">
+                <div class="stage-badge">${mod.status === 'completed' ? '✓' : mod.id}</div>
+                <div>
+                  <div class="roadmap-title">${mod.title}</div>
+                  <div class="roadmap-meta">${mod.subtitle} &bull; ${mod.date}</div>
+                </div>
+              </div>
+              ${statusChip}
+            </div>
+
+            <div class="roadmap-details">
+              <div class="coach-note-box">
+                <strong>Coach Maya's Feedback:</strong> ${mod.coachNote}
+              </div>
+              <div style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Key Focus Areas</div>
+              <div class="focus-tags">${focusHTML}</div>
+              ${actionBtn}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function toggleRoadmapItem(id) {
+      expandedRoadmapId = expandedRoadmapId === id ? null : id;
+      renderRoadmap();
+    }
+
+    function completeNextSession(event, moduleId) {
+      event.stopPropagation();
+      const idx = appState.roadmap.findIndex(m => m.id === moduleId);
+      if (idx === -1) return;
+
+      appState.roadmap[idx].status = 'completed';
+      appState.roadmap[idx].date = 'Completed Just Now!';
+      appState.student.xp += 150;
+      appState.student.liveClassesCount += 1;
+
+      // Unlock next module if available
+      if (idx + 1 < appState.roadmap.length) {
+        appState.roadmap[idx + 1].status = 'current';
+        appState.roadmap[idx + 1].date = 'In Progress • Unlocked!';
+        expandedRoadmapId = appState.roadmap[idx + 1].id;
+      }
+
+      // Add a fresh progress point to the chart
+      const lastTime = appState.sessionsHistory[appState.sessionsHistory.length - 1].time;
+      const newTime = Number(Math.max(17.8, lastTime - 1.45).toFixed(2));
+      appState.sessionsHistory.push({
+        session: appState.sessionsHistory.length + 1,
+        date: 'Today',
+        time: newTime,
+        note: `Completed ${appState.roadmap[idx].title}! New session pace.`
+      });
+
+      saveState();
+      renderDashboard();
+      showToast(`🎉 Stage Mastered! +150 XP earned!`);
+    }
+
+    /* ========================================================================
+       MODULE 4: WCA SCRAMBLE GENERATOR & SPEED TIMER ENGINE
+       ======================================================================== */
+    function generateNewScramble() {
+      const faces = ['R', 'L', 'U', 'D', 'F', 'B'];
+      const oppositeAxis = { R: 'X', L: 'X', U: 'Y', D: 'Y', F: 'Z', B: 'Z' };
+      const modifiers = ['', "'", '2'];
+      const scramble = [];
+
+      let prevFace = '';
+      let prevAxis = '';
+
+      while (scramble.length < 20) {
+        const face = faces[Math.floor(Math.random() * faces.length)];
+        const axis = oppositeAxis[face];
+
+        // Prevent consecutive same face (e.g., R R') or redundant ABA axis loops (e.g., R L R)
+        if (face === prevFace) continue;
+        if (scramble.length >= 2 && axis === prevAxis && oppositeAxis[scramble[scramble.length - 2][0]] === axis) {
+          continue;
+        }
+
+        const mod = modifiers[Math.floor(Math.random() * modifiers.length)];
+        scramble.push(face + mod);
+        prevFace = face;
+        prevAxis = axis;
+      }
+
+      const str = scramble.join(' ');
+      document.getElementById('scramble-display').textContent = str;
+      return str;
+    }
+
+    // Timer State Machine: 'idle' | 'holding' | 'ready' | 'running' | 'stopped'
+    let timerState = 'idle';
+    let holdTimeout = null;
+    let timerInterval = null;
+    let startTime = 0;
+
+    const timerPad = document.getElementById('timer-pad');
+    const timerDisplay = document.getElementById('timer-display');
+    const timerInstruction = document.getElementById('timer-instruction');
+
+    function resetTimerUI() {
+      clearTimeout(holdTimeout);
+      clearInterval(timerInterval);
+      timerState = 'idle';
+      timerPad.className = 'timer-pad';
+      timerDisplay.textContent = '00.00s';
+      timerInstruction.innerHTML = '<i data-lucide="hand" width="16" height="16"></i><span>Hold Spacebar or Press &amp; Hold Here</span>';
+      lucide.createIcons();
+    }
+
+    function beginHold() {
+      if (timerState === 'running') {
+        stopTimer();
+        return;
+      }
+      if (timerState === 'holding' || timerState === 'ready') return;
+
+      timerState = 'holding';
+      timerPad.className = 'timer-pad state-holding';
+      timerInstruction.innerHTML = '<span>Keep holding... (0.3s)</span>';
+
+      holdTimeout = setTimeout(() => {
+        if (timerState === 'holding') {
+          timerState = 'ready';
+          timerPad.className = 'timer-pad state-ready';
+          timerDisplay.textContent = '00.00s';
+          timerInstruction.innerHTML = '<span>READY! Release to Start!</span>';
+        }
+      }, 300);
+    }
+
+    function releaseHold() {
+      clearTimeout(holdTimeout);
+
+      if (timerState === 'holding') {
+        // Released too early (< 300ms)
+        timerState = 'idle';
+        timerPad.className = 'timer-pad';
+        timerInstruction.innerHTML = '<span>Hold for 300ms until green!</span>';
+      } else if (timerState === 'ready') {
+        startTimer();
+      } else if (timerState === 'stopped') {
+        timerState = 'idle';
+      }
+    }
+
+    function startTimer() {
+      timerState = 'running';
+      timerPad.className = 'timer-pad state-running';
+      timerInstruction.innerHTML = '<span>SOLVING... Press Space or Tap to Stop!</span>';
+      startTime = performance.now();
+
+      timerInterval = setInterval(() => {
+        const elapsed = (performance.now() - startTime) / 1000;
+        timerDisplay.textContent = `${elapsed.toFixed(2)}s`;
+      }, 16);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      const finalSec = Number(((performance.now() - startTime) / 1000).toFixed(2));
+      timerState = 'stopped';
+      timerPad.className = 'timer-pad';
+      timerDisplay.textContent = `${finalSec.toFixed(2)}s`;
+      timerInstruction.innerHTML = '<span>Nice solve! Hold again for next run.</span>';
+
+      recordNewSolve(finalSec);
+    }
+
+    function recordNewSolve(seconds) {
+      const currentScramble = document.getElementById('scramble-display').textContent;
+      const oldStats = computeStats();
+      const isNewPB = oldStats.pb === null || seconds < oldStats.pb;
+
+      const newSolve = {
+        id: Date.now(),
+        time: seconds,
+        plusTwo: false,
+        scramble: currentScramble
+      };
+
+      appState.solves.unshift(newSolve);
+      appState.student.xp += isNewPB ? 40 : 15;
+
+      // Also update the latest session data point if this beats the latest session average
+      const latestSession = appState.sessionsHistory[appState.sessionsHistory.length - 1];
+      if (latestSession && seconds < latestSession.time) {
+        latestSession.time = seconds;
+        latestSession.note = `New live practice PB of ${seconds.toFixed(2)}s!`;
+      }
+
+      saveState();
+      generateNewScramble();
+      renderSolveLog();
+      renderHeaderStats();
+
+      if (isNewPB) {
+        showToast(`🏆 NEW PERSONAL BEST: ${seconds.toFixed(2)}s! (+40 XP)`);
+      } else {
+        showToast(`⏱️ Solve logged: ${seconds.toFixed(2)}s (+15 XP)`);
+      }
+    }
+
+    function togglePlusTwo(solveId) {
+      const solve = appState.solves.find(s => s.id === solveId);
+      if (!solve) return;
+      solve.plusTwo = !solve.plusTwo;
+      saveState();
+      renderSolveLog();
+      showToast(solve.plusTwo ? '+2s penalty applied' : '+2s penalty removed');
+    }
+
+    function deleteSolve(solveId) {
+      appState.solves = appState.solves.filter(s => s.id !== solveId);
+      saveState();
+      renderSolveLog();
+      showToast('Solve removed from session log');
+    }
+
+    function renderSolveLog() {
+      const stats = computeStats();
+      document.getElementById('timer-pb').textContent = formatSeconds(stats.pb);
+      document.getElementById('timer-ao5').textContent = formatSeconds(stats.ao5);
+      document.getElementById('timer-count').textContent = appState.solves.length;
+
+      const container = document.getElementById('solve-log-container');
+      if (!appState.solves.length) {
+        container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 2rem 1rem;">No solves yet in this session. Hold Spacebar to start!</p>`;
+        return;
+      }
+
+      const bestSessionTime = Math.min(...appState.solves.map(getEffectiveSolveTime));
+
+      container.innerHTML = appState.solves.map((solve, idx) => {
+        const effTime = getEffectiveSolveTime(solve);
+        const isBest = effTime === bestSessionTime;
+        const solveNumber = appState.solves.length - idx;
+
+        return `
+          <div class="solve-row ${isBest ? 'is-pb' : ''}">
+            <span class="solve-num">#${solveNumber}</span>
+            <div class="solve-main">
+              <div class="solve-time-row">
+                <span class="solve-time">${effTime.toFixed(2)}s</span>
+                ${isBest ? '<span class="pb-crown">BEST</span>' : ''}
+                ${solve.plusTwo ? '<span class="penalty-tag">+2</span>' : ''}
+              </div>
+              <div class="solve-scramble-preview" title="${solve.scramble}">${solve.scramble}</div>
+            </div>
+            <div class="solve-actions">
+              <button class="btn-solve-action ${solve.plusTwo ? 'active-penalty' : ''}" onclick="togglePlusTwo(${solve.id})" title="Toggle +2s penalty">+2</button>
+              <button class="btn-solve-action delete" onclick="deleteSolve(${solve.id})" title="Delete solve">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Keyboard & Pointer Event Listeners for WCA Timer
+    document.addEventListener('keydown', (e) => {
+      const practiceVisible = document.getElementById('view-practice').classList.contains('active');
+      if (!practiceVisible) return;
+
+      if (timerState === 'running') {
+        e.preventDefault();
+        stopTimer();
+        return;
+      }
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) {
+          beginHold();
+        }
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      const practiceVisible = document.getElementById('view-practice').classList.contains('active');
+      if (!practiceVisible) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        releaseHold();
+      }
+    });
+
+    // Touch & Mouse listeners on the Timer Pad
+    timerPad.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      beginHold();
+    });
+
+    timerPad.addEventListener('mouseup', () => {
+      releaseHold();
+    });
+
+    timerPad.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      beginHold();
+    }, { passive: false });
+
+    timerPad.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      releaseHold();
+    }, { passive: false });
+
+    /* ========================================================================
+       MODULE 5: LIVE CLASSROOM & ALGORITHM TRAINER
+       ======================================================================== */
+    function toggleMic() {
+      micEnabled = !micEnabled;
+      const btn = document.getElementById('btn-toggle-mic');
+      const wave = document.getElementById('student-wave');
+      btn.classList.toggle('off', !micEnabled);
+      wave.classList.toggle('muted', !micEnabled);
+      btn.innerHTML = micEnabled
+        ? '<i data-lucide="mic" width="16" height="16"></i><span>Mic On</span>'
+        : '<i data-lucide="mic-off" width="16" height="16"></i><span>Mic Muted</span>';
+      lucide.createIcons();
+    }
+
+    function toggleCam() {
+      camEnabled = !camEnabled;
+      const btn = document.getElementById('btn-toggle-cam');
+      const tile = document.getElementById('student-tile');
+      const avatarWrap = document.getElementById('student-avatar-wrap');
+      btn.classList.toggle('off', !camEnabled);
+      tile.classList.toggle('cam-off', !camEnabled);
+
+      if (camEnabled) {
+        avatarWrap.style.opacity = '1';
+        btn.innerHTML = '<i data-lucide="video" width="16" height="16"></i><span>Cube Cam On</span>';
+      } else {
+        avatarWrap.style.opacity = '0.25';
+        btn.innerHTML = '<i data-lucide="video-off" width="16" height="16"></i><span>Cube Cam Off</span>';
+      }
+      lucide.createIcons();
+    }
+
+    function renderClassroom() {
+      const masteredCount = appState.masteredAlgos.length;
+      document.getElementById('mastered-count-badge').textContent = `${masteredCount} / ${ALGORITHMS.length} Mastered`;
+
+      // Render Algorithm Selector Pills
+      const selector = document.getElementById('algo-selector');
+      selector.innerHTML = ALGORITHMS.map((algo, idx) => {
+        const isMastered = appState.masteredAlgos.includes(algo.id);
+        return `
+          <button class="algo-tab-btn ${idx === activeAlgoIndex ? 'active' : ''} ${isMastered ? 'mastered-tab' : ''}"
+                  onclick="selectAlgorithm(${idx})">
+            <span>${algo.name.split(' ')[0]} ${algo.name.split(' ')[1] || ''}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Render Active Flashcard
+      const algo = ALGORITHMS[activeAlgoIndex];
+      document.getElementById('algo-title').textContent = algo.name;
+      document.getElementById('algo-category').textContent = algo.category;
+      document.getElementById('algo-desc').textContent = algo.desc;
+
+      const movesContainer = document.getElementById('algo-moves-container');
+      movesContainer.innerHTML = algo.moves.map((move, i) => {
+        const faceLetter = move[0];
+        let stepClass = '';
+        if (currentMoveStep === i) stepClass = 'current-step';
+        else if (currentMoveStep > i) stepClass = 'done-step';
+
+        return `<span class="move-badge face-${faceLetter} ${stepClass}">${move}</span>`;
+      }).join('');
+
+      const indicator = document.getElementById('algo-step-indicator');
+      const cueBox = document.getElementById('algo-move-cue');
+
+      if (currentMoveStep === -1) {
+        indicator.textContent = `${algo.moves.length} Moves`;
+        cueBox.textContent = 'Tap "Next Move" to step through each turn with Coach Maya\'s fingertrick cues!';
+      } else {
+        indicator.textContent = `Move ${currentMoveStep + 1} of ${algo.moves.length}`;
+        cueBox.textContent = `Step ${currentMoveStep + 1}: ${algo.cues[currentMoveStep]}`;
+      }
+
+      const isMastered = appState.masteredAlgos.includes(algo.id);
+      const masterBtn = document.getElementById('btn-master-algo');
+      masterBtn.classList.toggle('is-mastered', isMastered);
+      masterBtn.innerHTML = isMastered
+        ? '<i data-lucide="check-circle-2" width="16" height="16"></i><span>Mastered ✓</span>'
+        : '<i data-lucide="star" width="16" height="16"></i><span>Mastered (+50 XP)</span>';
+
+      lucide.createIcons();
+    }
+
+    function selectAlgorithm(idx) {
+      activeAlgoIndex = idx;
+      currentMoveStep = -1;
+      renderClassroom();
+    }
+
+    function stepAlgorithmMove() {
+      const algo = ALGORITHMS[activeAlgoIndex];
+      if (currentMoveStep < algo.moves.length - 1) {
+        currentMoveStep += 1;
+      } else {
+        currentMoveStep = 0;
+      }
+      renderClassroom();
+    }
+
+    function resetAlgorithmStep() {
+      currentMoveStep = -1;
+      renderClassroom();
+    }
+
+    function toggleMasterAlgorithm() {
+      const algo = ALGORITHMS[activeAlgoIndex];
+      const alreadyMastered = appState.masteredAlgos.includes(algo.id);
+
+      if (!alreadyMastered) {
+        appState.masteredAlgos.push(algo.id);
+        appState.student.xp += 50;
+        saveState();
+        renderHeaderStats();
+        renderClassroom();
+        showToast(`🌟 ${algo.name} Mastered! +50 XP added!`);
+      } else {
+        showToast(`${algo.name} is already in your mastered collection!`);
+      }
+    }
+
+    /* ========================================================================
+       MODULE 6: INITIALIZATION
+       ======================================================================== */
+    function renderAll() {
+      renderDashboard();
+      renderSolveLog();
+      renderClassroom();
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      generateNewScramble();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
